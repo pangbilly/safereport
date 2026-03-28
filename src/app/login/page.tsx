@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Zap } from "lucide-react";
+
+const DEMO_ACCOUNTS = [
+  { email: "safety@safereport.app", label: "Safety Manager", description: "Full dashboard & reports" },
+  { email: "admin@safereport.app", label: "Admin", description: "All access" },
+  { email: "supervisor@safereport.app", label: "Supervisor", description: "Site oversight" },
+  { email: "worker@safereport.app", label: "Worker", description: "Report hazards" },
+];
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,19 +18,32 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError("");
-    const res = await signIn("credentials", {
-      email,
-      password,
-      redirect: false,
-    });
+    const res = await signIn("credentials", { email, password, redirect: false });
     setLoading(false);
     if (res?.error) {
       setError("Invalid email or password");
+    } else {
+      router.push("/app/report");
+    }
+  }
+
+  async function handleDemo(demoEmail: string) {
+    setDemoLoading(demoEmail);
+    setError("");
+    const res = await signIn("credentials", {
+      email: demoEmail,
+      password: "safereport2026",
+      redirect: false,
+    });
+    setDemoLoading(null);
+    if (res?.error) {
+      setError("Demo login failed — please try again");
     } else {
       router.push("/app/report");
     }
@@ -38,6 +58,39 @@ export default function LoginPage() {
           </div>
           <h1 className="text-2xl font-bold text-gray-900">SafeReport</h1>
           <p className="text-gray-500 text-sm mt-1">Construction Safety Reporting</p>
+        </div>
+
+        {/* Demo banner */}
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-4">
+          <p className="text-xs font-semibold text-amber-700 uppercase tracking-wide mb-3 flex items-center gap-1.5">
+            <Zap size={12} /> Try the demo — one click
+          </p>
+          <div className="space-y-2">
+            {DEMO_ACCOUNTS.map((account) => (
+              <button
+                key={account.email}
+                onClick={() => handleDemo(account.email)}
+                disabled={demoLoading !== null}
+                className="w-full flex items-center justify-between bg-white border border-amber-200 rounded-lg px-3 py-2.5 text-sm hover:bg-amber-50 hover:border-amber-300 transition-colors disabled:opacity-60 text-left"
+              >
+                <div>
+                  <span className="font-medium text-gray-800">{account.label}</span>
+                  <span className="text-gray-400 text-xs ml-2">{account.description}</span>
+                </div>
+                {demoLoading === account.email ? (
+                  <span className="text-xs text-amber-600">Signing in…</span>
+                ) : (
+                  <span className="text-xs text-amber-600 font-medium">Enter →</span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative flex items-center my-4">
+          <div className="flex-grow border-t border-gray-200"></div>
+          <span className="px-3 text-xs text-gray-400">or sign in with your account</span>
+          <div className="flex-grow border-t border-gray-200"></div>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm space-y-4">
@@ -83,17 +136,6 @@ export default function LoginPage() {
             Register here
           </a>
         </p>
-
-        <div className="mt-8 bg-white rounded-xl border border-gray-200 p-4">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Demo accounts</p>
-          <div className="space-y-1 text-xs text-gray-600">
-            <div className="flex justify-between"><span>admin@safereport.app</span><span className="text-gray-400">Admin</span></div>
-            <div className="flex justify-between"><span>safety@safereport.app</span><span className="text-gray-400">Safety Manager</span></div>
-            <div className="flex justify-between"><span>supervisor@safereport.app</span><span className="text-gray-400">Supervisor</span></div>
-            <div className="flex justify-between"><span>worker@safereport.app</span><span className="text-gray-400">Worker</span></div>
-            <div className="flex justify-between mt-2 pt-2 border-t border-gray-100"><span>Password (all)</span><span className="font-mono text-gray-700">safereport2026</span></div>
-          </div>
-        </div>
       </div>
     </div>
   );
