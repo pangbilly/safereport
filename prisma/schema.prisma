@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  phone     String?
+  role      String   @default("WORKER")
+  createdAt DateTime @default(now())
+
+  siteMembers     SiteMember[]
+  hazardReports   HazardReport[] @relation("Reporter")
+  reviewedReports HazardReport[] @relation("Reviewer")
+  actionLogs      ActionLog[]
+}
+
+model Site {
+  id         String   @id @default(cuid())
+  name       String
+  code       String   @unique
+  address    String?
+  client     String?
+  contractor String?
+  status     String   @default("active")
+  zones      String   @default("[]")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  members       SiteMember[]
+  hazardReports HazardReport[]
+}
+
+model SiteMember {
+  id       String   @id @default(cuid())
+  userId   String
+  siteId   String
+  role     String
+  joinedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  site Site @relation(fields: [siteId], references: [id])
+
+  @@unique([userId, siteId])
+}
+
+model HazardReport {
+  id           String  @id @default(cuid())
+  siteId       String
+  reportedById String?
+
+  type        String
+  category    String
+  severity    String
+  title       String
+  description String?
+
+  zone           String?
+  locationDetail String?
+
+  photoData     Bytes?
+  voiceNoteData Bytes?
+
+  anonymous    Boolean   @default(false)
+  status       String    @default("open")
+  actionTaken  String?
+  reviewedById String?
+  closedAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  site       Site  @relation(fields: [siteId], references: [id])
+  reportedBy User? @relation("Reporter", fields: [reportedById], references: [id])
+  reviewedBy User? @relation("Reviewer", fields: [reviewedById], references: [id])
+  actionLogs ActionLog[]
+
+  @@index([siteId])
+  @@index([category])
+  @@index([severity])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model ActionLog {
+  id         String   @id @default(cuid())
+  reportId   String
+  userId     String
+  fromStatus String
+  toStatus   String
+  note       String?
+  createdAt  DateTime @default(now())
+
+  report HazardReport @relation(fields: [reportId], references: [id])
+  user   User         @relation(fields: [userId], references: [id])
+}
